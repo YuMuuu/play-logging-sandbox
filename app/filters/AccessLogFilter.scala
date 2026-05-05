@@ -16,18 +16,17 @@ import org.apache.pekko.actor.typed.{ActorRef, Behavior, Scheduler}
 import org.apache.pekko.util.Timeout
 
 import scala.concurrent.duration.DurationInt
-import org.apache.pekko.actor.{ActorSystem => ClassicActorSystem}
 
 @Singleton
-class AccessLogFilter @Inject() (actorSystem: ClassicActorSystem)(implicit val mat: Materializer) extends Filter {
+class AccessLogFilter @Inject() ()(implicit val mat: Materializer) extends Filter {
   implicit private val timeout: Timeout =
     Timeout(30.seconds)
-  implicit private val scheduler: Scheduler = actorSystem.toTyped.scheduler
+  implicit private val scheduler: Scheduler = mat.system.toTyped.scheduler
   implicit private val ex: ExecutionContext = mat.executionContext
 
   private val random = new Random(new SecureRandom())
   private val actorRef: ActorRef[Command] =
-    actorSystem.spawn(
+    mat.system.spawn(
       behavior,
       "access-log-filter"
     )
