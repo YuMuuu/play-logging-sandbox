@@ -1,9 +1,10 @@
 package filters
 
+import logging.TraceContext
 import org.apache.pekko.stream.Materializer
 import play.api.mvc.{Filter, RequestHeader, Result}
 import net.logstash.logback.argument.StructuredArguments.kv
-import org.slf4j.{LoggerFactory, MDC}
+import org.slf4j.LoggerFactory
 
 import java.security.SecureRandom
 import javax.inject.{Inject, Singleton}
@@ -18,22 +19,31 @@ class AccessLogFilter @Inject() (implicit val mat: Materializer, ec: ExecutionCo
 
   override def apply(f: RequestHeader => Future[Result])(rh: RequestHeader): Future[Result] = {
     val traceId = random.alphanumeric.take(8).mkString
-    MDC.put("traceId", traceId)
-    
-    logger.info(
-      "Request: {} {}",
-      kv("method", rh.method),
-      kv("uri", rh.uri)
-    )
-    f(rh).map { result =>
+    val request = rh.addAttr(TraceContext.TraceIdAttr, traceId)
+
+    TraceContext.withTraceId(traceId) {
       logger.info(
-        "Response: {} {} ({})",
-        kv("method", rh.method),
-        kv("uri", rh.uri),
-        kv("status", result.header.status)
+        "Request: {} {}",
+        kv("method", request.method),
+        kv("uri", request.uri)
       )
-      result
     }
+
+    TraceContext
+      .withTraceId(traceId) {
+        f(request)
+      }
+      .map { result =>
+        TraceContext.withTraceId(traceId) {
+          logger.info(
+            "Response: {} {} ({})",
+            kv("method", request.method),
+            kv("uri", request.uri),
+            kv("status", result.header.status)
+          )
+        }
+        result
+      }
   }
 
 }
