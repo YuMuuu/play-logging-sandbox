@@ -1,14 +1,17 @@
 package controllers
 
-import javax.inject.Inject
+import javax.inject.{Inject, Singleton}
 import models.Widget
 import net.logstash.logback.argument.StructuredArguments.kv
+import org.apache.pekko.event.Logging
+import org.apache.pekko.stream.Materializer
 import org.slf4j.LoggerFactory
 import play.api.data._
 import play.api.i18n._
 import play.api.mvc._
 
 import scala.collection._
+import scala.concurrent.ExecutionContext
 
 /**
  * The classic WidgetController using MessagesAbstractController.
@@ -20,6 +23,7 @@ import scala.collection._
  * See https://www.playframework.com/documentation/latest/ScalaForms#Passing-MessagesProvider-to-Form-Helpers
  * for details.
  */
+@Singleton
 class WidgetController @Inject() (
     cc: MessagesControllerComponents
 ) extends MessagesAbstractController(cc) {
